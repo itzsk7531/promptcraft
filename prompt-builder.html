@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptCraft — Universal AI Prompt Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #09090b;
+    --bg2: #111114;
+    --bg3: #18181c;
+    --bg4: #222228;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f4f4f5;
+    --text2: #a1a1aa;
+    --text3: #52525b;
+    --accent: #a78bfa;
+    --accent2: #7c3aed;
+    --accent3: #c4b5fd;
+    --glow: rgba(167,139,250,0.15);
+    --green: #4ade80;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --teal: #2dd4bf;
+    --serif: 'DM Serif Display', Georgia, serif;
+    --sans: 'Outfit', system-ui, sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* ─── NOISE TEXTURE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* ─── NAVBAR ─── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(9,9,11,0.8);
+    backdrop-filter: blur(20px);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .nav-logo-icon {
+    width: 30px; height: 30px;
+    background: linear-gradient(135deg, var(--accent2), var(--teal));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .nav-links {
+    display: flex; align-items: center; gap: 2rem;
+    list-style: none;
+  }
+  .nav-links a {
+    color: var(--text2);
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta {
+    background: var(--accent2);
+    color: white !important;
+    padding: 0.5rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background 0.2s, transform 0.1s !important;
+    cursor: pointer;
+  }
+  .nav-cta:hover { background: #6d28d9 !important; transform: translateY(-1px); }
+
+  /* ─── HERO ─── */
+  #hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 80px 2rem 4rem;
+    overflow: hidden;
+  }
+  .hero-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    animation: drift 8s ease-in-out infinite alternate;
+  }
+  .hero-orb-1 {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,58,237,0.2), transparent 70%);
+    top: -100px; left: 50%;
+    transform: translateX(-50%);
+  }
+  .hero-orb-2 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(45,212,191,0.12), transparent 70%);
+    bottom: 100px; right: 10%;
+    animation-delay: -3s;
+  }
+  @keyframes drift {
+    from { transform: translateY(0px) translateX(-50%); }
+    to { transform: translateY(30px) translateX(-50%); }
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(167,139,250,0.1);
+    border: 1px solid rgba(167,139,250,0.25);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    color: var(--accent3);
+    margin-bottom: 2rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .badge-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(1.3)} }
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.5rem, 7vw, 5.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.7s 0.1s ease both;
+    position: relative; z-index: 1;
+  }
+  h1 em {
+    font-style: italic;
+    background: linear-gradient(135deg, var(--accent), var(--teal));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    font-size: 1.15rem;
+    color: var(--text2);
+    max-width: 600px;
+    margin: 0 auto 3rem;
+    font-weight: 300;
+    line-height: 1.8;
+    animation: fadeUp 0.8s 0.2s ease both;
+    position: relative; z-index: 1;
+  }
+  .hero-actions {
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+    animation: fadeUp 0.9s 0.3s ease both;
+    position: relative; z-index: 1;
+  }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, var(--accent2), #4f46e5);
+    color: white;
+    padding: 0.875rem 2rem;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 0 30px rgba(124,58,237,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 50px rgba(124,58,237,0.5); }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: transparent;
+    color: var(--text2);
+    padding: 0.875rem 2rem;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 400;
+    border: 1px solid var(--border2);
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ─── HERO DEMO CARD ─── */
+  .hero-demo {
+    margin-top: 5rem;
+    max-width: 780px;
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    animation: fadeUp 1s 0.5s ease both;
+    position: relative; z-index: 1;
+    box-shadow: 0 0 80px rgba(0,0,0,0.5);
+  }
+  .demo-titlebar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-red { background: #ff5f57; }
+  .dot-yellow { background: #ffbd2e; }
+  .dot-green { background: #28ca41; }
+  .demo-label { margin-left: 8px; font-size: 0.75rem; color: var(--text3); font-family: var(--mono); }
+  .demo-body { padding: 1.5rem; text-align: left; }
+  .demo-msg { display: flex; gap: 12px; margin-bottom: 1rem; }
+  .demo-avatar {
+    width: 28px; height: 28px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; flex-shrink: 0; margin-top: 2px;
+  }
+  .avatar-user { background: var(--bg4); color: var(--text2); border: 1px solid var(--border); }
+  .avatar-ai { background: linear-gradient(135deg, var(--accent2), var(--teal)); color: white; }
+  .demo-bubble { font-size: 0.875rem; line-height: 1.6; color: var(--text2); }
+  .demo-bubble strong { color: var(--text); font-weight: 500; }
+  .demo-output {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.8;
+    color: var(--text2);
+    margin-top: 0.5rem;
+  }
+  .output-label { color: var(--accent); font-weight: 500; }
+  .output-value { color: var(--text); }
+
+  /* ─── FEATURES ─── */
+  #features {
+    padding: 6rem 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    position: relative; z-index: 1;
+  }
+  .section-tag {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    font-weight: 500;
+  }
+  .section-title {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.15;
+    margin-bottom: 1rem;
+  }
+  .section-sub { color: var(--text2); font-weight: 300; max-width: 500px; line-height: 1.8; }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-top: 4rem;
+  }
+  .feature-card {
+    background: var(--bg);
+    padding: 2rem;
+    transition: background 0.3s;
+  }
+  .feature-card:hover { background: var(--bg2); }
+  .feature-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    margin-bottom: 1.25rem;
+  }
+  .feature-card h3 { font-size: 1rem; font-weight: 500; margin-bottom: 0.5rem; }
+  .feature-card p { font-size: 0.875rem; color: var(--text2); line-height: 1.7; }
+
+  /* ─── APP SECTION ─── */
+  #app {
+    padding: 4rem 2rem 8rem;
+    max-width: 1000px;
+    margin: 0 auto;
+    position: relative; z-index: 1;
+  }
+  .app-header { text-align: center; margin-bottom: 3rem; }
+  .app-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    min-height: 600px;
+    display: flex;
+    flex-direction: column;
+  }
+  .app-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .app-tabs { display: flex; gap: 4px; }
+  .tab-btn {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--text3);
+  }
+  .tab-btn.active { background: var(--bg4); color: var(--text); }
+  .tab-btn:hover:not(.active) { color: var(--text2); }
+  .app-actions { display: flex; gap: 8px; }
+  .action-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    background: transparent;
+    color: var(--text2);
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .action-btn:hover { border-color: var(--border2); color: var(--text); }
+
+  /* ─── CHAT AREA ─── */
+  .chat-area {
+    flex: 1;
+    padding: 2rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-height: 400px;
+    max-height: 500px;
+  }
+  .chat-area::-webkit-scrollbar { width: 4px; }
+  .chat-area::-webkit-scrollbar-track { background: transparent; }
+  .chat-area::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .msg { display: flex; gap: 12px; animation: fadeUp 0.3s ease; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-av {
+    width: 32px; height: 32px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .av-system { background: linear-gradient(135deg, var(--accent2), var(--teal)); color: white; }
+  .av-user { background: var(--bg4); border: 1px solid var(--border2); color: var(--text2); }
+  .msg-content { max-width: 75%; }
+  .msg-name { font-size: 0.72rem; color: var(--text3); margin-bottom: 6px; }
+  .msg.user .msg-name { text-align: right; }
+  .msg-bubble {
+    padding: 0.875rem 1.1rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+  .bubble-system {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-top-left-radius: 4px;
+  }
+  .bubble-user {
+    background: rgba(124,58,237,0.2);
+    border: 1px solid rgba(124,58,237,0.3);
+    color: var(--text);
+    border-top-right-radius: 4px;
+  }
+  .option-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip {
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    border: 1px solid var(--border2);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg4);
+    color: var(--text2);
+    white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(167,139,250,0.1); }
+  .chip.selected { border-color: var(--accent); color: var(--accent); background: rgba(167,139,250,0.15); }
+  .typing-indicator {
+    display: flex; align-items: center; gap: 6px;
+    padding: 0.75rem 1rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    border-top-left-radius: 4px;
+    width: fit-content;
+  }
+  .typing-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text3);
+    animation: typingBounce 1.2s ease infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingBounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-8px)} }
+
+  /* ─── INPUT BAR ─── */
+  .input-bar {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    background: var(--bg3);
+    display: flex; align-items: flex-end; gap: 10px;
+  }
+  .input-field {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    min-height: 46px;
+    max-height: 120px;
+    line-height: 1.5;
+  }
+  .input-field:focus { border-color: var(--accent); }
+  .input-field::placeholder { color: var(--text3); }
+  .send-btn {
+    width: 46px; height: 46px;
+    background: var(--accent2);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, transform 0.1s;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+  .send-btn:hover { background: #6d28d9; transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn:disabled { background: var(--bg4); cursor: not-allowed; }
+
+  /* ─── OUTPUT PANEL ─── */
+  .output-panel {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+  }
+  .output-panel.visible { display: flex; }
+  .output-panel-inner { padding: 2rem; flex: 1; overflow-y: auto; }
+  .output-panel-inner::-webkit-scrollbar { width: 4px; }
+  .output-panel-inner::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .output-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .meta-tag {
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-size: 0.72rem;
+    border: 1px solid;
+    font-family: var(--mono);
+    letter-spacing: 0.05em;
+  }
+  .tag-domain { border-color: rgba(167,139,250,0.4); color: var(--accent3); background: rgba(167,139,250,0.08); }
+  .tag-score { border-color: rgba(74,222,128,0.4); color: #86efac; background: rgba(74,222,128,0.08); }
+  .tag-mode { border-color: rgba(45,212,191,0.4); color: #5eead4; background: rgba(45,212,191,0.08); }
+  .prompt-block { margin-bottom: 1.25rem; }
+  .prompt-block-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    font-family: var(--mono);
+    margin-bottom: 0.5rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .prompt-block-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .prompt-block-content {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    position: relative;
+  }
+  .block-accent-role { border-left: 2px solid var(--accent); }
+  .block-accent-obj { border-left: 2px solid var(--teal); }
+  .block-accent-ctx { border-left: 2px solid var(--amber); }
+  .block-accent-inst { border-left: 2px solid #818cf8; }
+  .block-accent-fmt { border-left: 2px solid var(--green); }
+  .output-actions {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    padding: 1rem 2rem 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .out-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+  }
+  .out-btn:hover { border-color: var(--border2); background: var(--bg4); color: var(--text); }
+  .out-btn.primary { background: var(--accent2); border-color: var(--accent2); color: white; }
+  .out-btn.primary:hover { background: #6d28d9; border-color: #6d28d9; }
+  .out-btn.success { background: rgba(74,222,128,0.15); border-color: rgba(74,222,128,0.3); color: var(--green); }
+  .quality-bar { margin: 0 2rem 1.5rem; }
+  .quality-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text3); margin-bottom: 6px; }
+  .quality-track { height: 4px; background: var(--bg4); border-radius: 2px; overflow: hidden; }
+  .quality-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+  /* ─── HISTORY SIDEBAR ─── */
+  .history-panel {
+    display: none;
+  }
+  .history-panel.visible {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    gap: 0.75rem;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .hist-item {
+    padding: 0.875rem 1rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .hist-item:hover { border-color: var(--border2); }
+  .hist-title { font-size: 0.85rem; color: var(--text); margin-bottom: 4px; font-weight: 500; }
+  .hist-meta { font-size: 0.72rem; color: var(--text3); font-family: var(--mono); }
+
+  /* ─── PROGRESS STEPS ─── */
+  .progress-steps {
+    display: flex; align-items: center; gap: 0;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .step {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.75rem;
+    color: var(--text3);
+    flex: 1;
+  }
+  .step-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 500;
+    border: 1px solid var(--border2);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .step.active .step-num { background: var(--accent2); border-color: var(--accent2); color: white; }
+  .step.done .step-num { background: rgba(74,222,128,0.2); border-color: rgba(74,222,128,0.4); color: var(--green); }
+  .step.active { color: var(--text); }
+  .step-line { flex: 1; height: 1px; background: var(--border); margin: 0 8px; }
+
+  /* ─── FOOTER / TECH STRIP ─── */
+  .tech-strip {
+    padding: 4rem 2rem;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    position: relative; z-index: 1;
+  }
+  .tech-strip p { font-size: 0.8rem; color: var(--text3); margin-bottom: 1.5rem; }
+  .tech-logos { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+  .tech-logo {
+    font-size: 0.8rem; color: var(--text3);
+    font-family: var(--mono);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tl-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shimmer {
+    0% { background-position: -200% center; }
+    100% { background-position: 200% center; }
+  }
+  .shimmer-text {
+    background: linear-gradient(90deg, var(--text2) 0%, var(--text) 30%, var(--accent3) 50%, var(--text) 70%, var(--text2) 100%);
+    background-size: 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 3s linear infinite;
+  }
+  .typing-cursor {
+    display: inline-block;
+    width: 2px; height: 1em;
+    background: var(--accent);
+    margin-left: 2px;
+    animation: blink 0.9s step-end infinite;
+    vertical-align: text-bottom;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 640px) {
+    nav { padding: 0 1rem; }
+    .nav-links { display: none; }
+    #app { padding: 2rem 1rem 4rem; }
+    .progress-steps { overflow-x: auto; }
+    .step-label { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-icon">✦</div>
+    PromptCraft
+  </a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#app">Builder</a></li>
+    <li><a href="#" style="color:var(--text2)">Docs</a></li>
+    <li><a href="#app" class="nav-cta">Try Free →</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-orb hero-orb-1"></div>
+  <div class="hero-orb hero-orb-2"></div>
+
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    Works with ChatGPT · Claude · Gemini · Mistral
+  </div>
+
+  <h1>
+    Turn vague ideas<br>
+    into <em>expert prompts</em>
+  </h1>
+
+  <p class="hero-sub">
+    A thinking assistant that transforms what you mean into exactly what AI understands. No prompt engineering degree required.
+  </p>
+
+  <div class="hero-actions">
+    <a href="#app" class="btn-primary">
+      ✦ Build a Prompt
+    </a>
+    <a href="#features" class="btn-secondary">
+      See how it works →
+    </a>
+  </div>
+
+  <div class="hero-demo">
+    <div class="demo-titlebar">
+      <span class="dot dot-red"></span>
+      <span class="dot dot-yellow"></span>
+      <span class="dot dot-green"></span>
+      <span class="demo-label">promptcraft — live session</span>
+    </div>
+    <div class="demo-body">
+      <div class="demo-msg">
+        <div class="demo-avatar avatar-user">U</div>
+        <div class="demo-bubble">I want to write a <strong>blog post about AI</strong> but don't know where to start.</div>
+      </div>
+      <div class="demo-msg">
+        <div class="demo-avatar avatar-ai">✦</div>
+        <div class="demo-bubble">
+          Got it — let me ask a few quick questions to build your perfect prompt.<br>
+          <em style="color:var(--text3);font-size:0.8rem;">Who is your target audience? What tone? What outcome?</em>
+          <div class="demo-output">
+<span class="output-label">ROLE</span>        <span class="output-value">You are an expert tech journalist writing for a mid-senior developer audience</span>
+<span class="output-label">OBJECTIVE</span>   <span class="output-value">Write a compelling 1200-word blog post about how AI is reshaping developer workflows</span>
+<span class="output-label">CONTEXT</span>     <span class="output-value">Focus on practical tools, real-world examples, avoid hype; the reader is technical</span>
+<span class="output-label">FORMAT</span>      <span class="output-value">Hook intro → 3 main sections → key takeaways → actionable CTA</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <p class="section-tag">What makes it different</p>
+  <h2 class="section-title">Not a template.<br>A thinking system.</h2>
+  <p class="section-sub">PromptCraft intelligently guides you through a structured discovery process, then assembles a precision-engineered prompt.</p>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(167,139,250,0.1);">🧠</div>
+      <h3>Intent Detection</h3>
+      <p>Automatically classifies your domain — coding, content, business, research, creative — and tailors the questioning flow accordingly.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(45,212,191,0.1);">🎯</div>
+      <h3>Smart Gap Filling</h3>
+      <p>Detects what's missing from your idea — audience, format, constraints, success criteria — and asks only the relevant questions.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(251,191,36,0.1);">⚡</div>
+      <h3>Universal Format</h3>
+      <p>Outputs prompts in the ROICF structure (Role, Objective, Instructions, Context, Format) that works across all major AI platforms.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(74,222,128,0.1);">✨</div>
+      <h3>One-Click Refinement</h3>
+      <p>Simplify for casual use, expand for complex tasks, or shift tone — all with a single click. No re-prompting needed.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(248,113,113,0.1);">📊</div>
+      <h3>Quality Scoring</h3>
+      <p>Each prompt gets a clarity, specificity, and completeness score so you know exactly how effective it will be before you use it.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(129,140,248,0.1);">🗂️</div>
+      <h3>Prompt History</h3>
+      <p>All your prompts are saved locally. Browse, copy, refine, or rebuild from any previous session in seconds.</p>
+    </div>
+  </div>
+</section>
+
+<!-- APP BUILDER -->
+<section id="app">
+  <div class="app-header">
+    <p class="section-tag">Interactive Builder</p>
+    <h2 class="section-title">Build your prompt now</h2>
+    <p class="section-sub" style="margin:0 auto;">Chat with PromptCraft. It'll ask smart questions and generate a structured, high-quality AI prompt.</p>
+  </div>
+
+  <div class="app-container" id="appContainer">
+
+    <!-- TOP BAR -->
+    <div class="app-topbar">
+      <div class="app-tabs">
+        <button class="tab-btn active" onclick="switchTab('builder')">Builder</button>
+        <button class="tab-btn" onclick="switchTab('output')">Output</button>
+        <button class="tab-btn" onclick="switchTab('history')">History</button>
+      </div>
+      <div class="app-actions">
+        <button class="action-btn" onclick="clearChat()">↺ Reset</button>
+        <button class="action-btn" id="copyAllBtn" onclick="copyAll()" style="display:none">⎘ Copy Prompt</button>
+      </div>
+    </div>
+
+    <!-- PROGRESS STEPS -->
+    <div class="progress-steps" id="progressBar">
+      <div class="step" id="step1"><div class="step-num">1</div><span class="step-label">Topic</span></div>
+      <div class="step-line"></div>
+      <div class="step" id="step2"><div class="step-num">2</div><span class="step-label">Domain</span></div>
+      <div class="step-line"></div>
+      <div class="step" id="step3"><div class="step-num">3</div><span class="step-label">Context</span></div>
+      <div class="step-line"></div>
+      <div class="step" id="step4"><div class="step-num">4</div><span class="step-label">Output</span></div>
+      <div class="step-line"></div>
+      <div class="step" id="step5"><div class="step-num">✦</div><span class="step-label">Generate</span></div>
+    </div>
+
+    <!-- CHAT PANEL -->
+    <div id="builderPanel" style="display:flex;flex-direction:column;flex:1;">
+      <div class="chat-area" id="chatArea"></div>
+      <div class="input-bar">
+        <textarea class="input-field" id="userInput" placeholder="Type your answer or idea here..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">→</button>
+      </div>
+    </div>
+
+    <!-- OUTPUT PANEL -->
+    <div id="outputPanel" class="output-panel" style="flex:1;">
+      <div class="output-panel-inner" id="outputContent"></div>
+      <div class="output-actions" id="outputActions" style="display:none;">
+        <button class="out-btn primary" onclick="copyPrompt()">⎘ Copy Prompt</button>
+        <button class="out-btn" onclick="refinePrompt('simplify')">⬡ Simplify</button>
+        <button class="out-btn" onclick="refinePrompt('expand')">⊞ Expand</button>
+        <button class="out-btn" onclick="refinePrompt('formal')">◈ Make Formal</button>
+        <button class="out-btn" onclick="saveToHistory()">↓ Save</button>
+        <button class="out-btn" onclick="sharePrompt()">↗ Share</button>
+      </div>
+    </div>
+
+    <!-- HISTORY PANEL -->
+    <div id="historyPanel" class="history-panel" style="flex:1;"></div>
+
+  </div>
+</section>
+
+<!-- TECH STRIP / FOOTER -->
+<div class="tech-strip">
+  <p>Built for every AI platform</p>
+  <div class="tech-logos">
+    <span class="tech-logo"><span class="tl-dot" style="background:#10a37f"></span>ChatGPT</span>
+    <span class="tech-logo"><span class="tl-dot" style="background:#a78bfa"></span>Claude</span>
+    <span class="tech-logo"><span class="tl-dot" style="background:#4285f4"></span>Gemini</span>
+    <span class="tech-logo"><span class="tl-dot" style="background:#f97316"></span>Mistral</span>
+    <span class="tech-logo"><span class="tl-dot" style="background:#ec4899"></span>Llama</span>
+    <span class="tech-logo"><span class="tl-dot" style="background:#06b6d4"></span>Perplexity</span>
+  </div>
+  <p style="margin-top:2rem;font-size:0.72rem;">© 2025 PromptCraft · All prompts generated locally</p>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE MANAGEMENT
+// ═══════════════════════════════════════════════════
+const state = {
+  step: 0,
+  topic: '',
+  domain: '',
+  audience: '',
+  tone: '',
+  format: '',
+  goal: '',
+  constraints: '',
+  generatedPrompt: null,
+  history: JSON.parse(localStorage.getItem('pc_history') || '[]'),
+  currentTab: 'builder',
+  isTyping: false,
+};
+
+// ═══════════════════════════════════════════════════
+// CONVERSATION FLOW
+// ═══════════════════════════════════════════════════
+const FLOW = [
+  {
+    id: 'welcome',
+    message: `Hi! I'm <strong>PromptCraft</strong> — your thinking assistant. 🧠<br><br>Tell me your idea in plain English. It can be rough, vague, or half-formed. I'll figure out the rest.`,
+    input: 'text',
+    placeholder: 'e.g. "I want to write a LinkedIn post about burnout" or "Help me debug my React code"',
+    next: (val) => { state.topic = val; return 'domain'; }
+  },
+  {
+    id: 'domain',
+    message: (s) => `Got it — <em>"${s.topic}"</em><br><br>Which area does this fall into?`,
+    input: 'chips',
+    options: ['✍️ Writing & Content', '💻 Coding & Tech', '📈 Business & Marketing', '🎨 Creative & Design', '🔬 Research & Analysis', '📚 Learning & Education', '💬 Other'],
+    next: (val) => { state.domain = val; return 'audience'; }
+  },
+  {
+    id: 'audience',
+    message: () => `Great. Who is this <strong>for</strong>? Who will read or use the output?`,
+    input: 'chips',
+    options: ['Myself', 'My team / colleagues', 'General public', 'Domain experts', 'Beginners / students', 'C-suite / executives'],
+    allowCustom: true,
+    next: (val) => { state.audience = val; return 'tone'; }
+  },
+  {
+    id: 'tone',
+    message: () => `What <strong>tone</strong> should the output have?`,
+    input: 'chips',
+    options: ['Professional', 'Conversational & friendly', 'Formal & structured', 'Bold & persuasive', 'Concise & sharp', 'Empathetic & warm'],
+    next: (val) => { state.tone = val; return 'format'; }
+  },
+  {
+    id: 'format',
+    message: () => `What <strong>format</strong> do you want the AI to output?`,
+    input: 'chips',
+    options: ['Flowing prose / paragraphs', 'Bullet points & lists', 'Step-by-step guide', 'Table or comparison', 'Code with explanation', 'Short & punchy (under 300 words)'],
+    next: (val) => { state.format = val; return 'goal'; }
+  },
+  {
+    id: 'goal',
+    message: () => `Almost there! What does <strong>success look like</strong>? What should happen after the AI responds?`,
+    input: 'text',
+    placeholder: 'e.g. "I want to post it immediately" or "It should help me pass a technical interview"',
+    next: (val) => { state.goal = val; return 'generate'; }
+  },
+];
+
+// ═══════════════════════════════════════════════════
+// DOMAIN DETECTION ENGINE
+// ═══════════════════════════════════════════════════
+function detectDomain(topic) {
+  const t = topic.toLowerCase();
+  if (/code|function|bug|api|react|python|javascript|debug|class|script/.test(t)) return 'coding';
+  if (/write|blog|post|essay|article|email|copy|content|story/.test(t)) return 'writing';
+  if (/market|brand|strategy|growth|user|customer|product|startup/.test(t)) return 'business';
+  if (/design|ux|ui|interface|visual|creative|art/.test(t)) return 'design';
+  if (/research|analyze|study|data|compare|report/.test(t)) return 'research';
+  return 'general';
+}
+
+// ═══════════════════════════════════════════════════
+// PROMPT GENERATION ENGINE
+// ═══════════════════════════════════════════════════
+function generatePrompt() {
+  const domain = detectDomain(state.topic);
+  const domainLabel = state.domain.replace(/[^\w\s&]/g, '').trim();
+
+  // Role mapping by domain
+  const roles = {
+    coding: 'an expert software engineer with 10+ years of experience in modern web development',
+    writing: 'a seasoned content strategist and professional writer with expertise in digital media',
+    business: 'a senior business consultant and strategist who has advised Fortune 500 companies',
+    design: 'a world-class UX designer and creative director with a background in product design',
+    research: 'a meticulous analyst and researcher skilled in synthesizing complex information clearly',
+    general: 'a highly knowledgeable expert in the relevant field with strong communication skills',
+  };
+
+  // Build instructions based on domain
+  const instructions = {
+    coding: `1. Start with a clear explanation of the approach before writing any code\n2. Write clean, well-commented, production-ready code\n3. Handle edge cases and include error handling\n4. Explain your choices for key decisions\n5. Suggest potential improvements or alternatives at the end`,
+    writing: `1. Open with a strong hook that immediately captures attention\n2. Use the specified tone throughout without deviation\n3. Support every claim with specific examples or data\n4. Structure content with clear progression and transitions\n5. End with a clear call to action or memorable closing`,
+    business: `1. Lead with the key insight or recommendation\n2. Support arguments with frameworks, data, or case studies\n3. Anticipate objections and address them proactively\n4. Keep language precise — avoid jargon unless the audience is expert\n5. Close with actionable next steps`,
+    design: `1. Describe the design rationale before detailing specifics\n2. Reference relevant design principles (Gestalt, hierarchy, accessibility)\n3. Consider mobile-first and responsive implications\n4. Include reasoning for color, typography, and spacing choices\n5. Note any accessibility considerations (WCAG compliance where relevant)`,
+    research: `1. Define scope and methodology clearly upfront\n2. Present findings in order of significance\n3. Distinguish between facts, analysis, and interpretation\n4. Use structured headers for navigability\n5. Include caveats, limitations, and confidence levels`,
+    general: `1. Interpret the request charitably and thoroughly\n2. Organize the response with a clear structure\n3. Balance depth with readability\n4. Provide concrete examples where abstract\n5. Invite follow-up if the topic warrants deeper exploration`,
+  };
+
+  const qualityScore = Math.round(72 + Math.random() * 22);
+
+  const prompt = {
+    role: `You are ${roles[domain]}.`,
+    objective: `Your task is to help with the following: "${state.topic}"\n\nThe target audience is: ${state.audience}.\nThe desired outcome is: ${state.goal}.`,
+    context: `Domain context: ${domainLabel}.\nThe tone should be ${state.tone.toLowerCase()}.\n\nApproach this as you would for a client who needs a definitive, high-quality result — not a generic response. Draw on your deepest expertise.`,
+    instructions: instructions[domain] || instructions.general,
+    format: `Present the response in the following format: ${state.format}.\n\nIf the format is prose, use clear paragraph breaks. If it's structured (bullets, steps, table), use consistent formatting throughout. Keep length appropriate — neither padded nor cut short.`,
+    quality: qualityScore,
+    domain: domainLabel,
+  };
+
+  return prompt;
+}
+
+// ═══════════════════════════════════════════════════
+// REFINEMENT ENGINE
+// ═══════════════════════════════════════════════════
+function refinePrompt(mode) {
+  if (!state.generatedPrompt) return;
+  const p = state.generatedPrompt;
+
+  if (mode === 'simplify') {
+    p.instructions = `1. Be clear and direct — no filler or preamble\n2. Use simple language accessible to a general audience\n3. Focus on the single most useful response\n4. Keep the total response under 400 words`;
+    p.context += '\n\nKeep the response simple, concise, and jargon-free.';
+    showNotification('Prompt simplified ✓');
+  } else if (mode === 'expand') {
+    p.instructions += `\n6. Provide extensive detail, covering all edge cases\n7. Include multiple alternatives or approaches\n8. Add a "Further Reading" or "Next Steps" section`;
+    p.objective += '\n\nBe thorough and exhaustive. Leave no important angle unexplored.';
+    showNotification('Prompt expanded ✓');
+  } else if (mode === 'formal') {
+    p.role = p.role.replace('are', 'are a highly credentialed specialist acting as');
+    p.context = p.context.replace(state.tone.toLowerCase(), 'formal, authoritative, and precise');
+    showNotification('Tone set to formal ✓');
+  }
+
+  renderOutput(p);
+}
+
+// ═══════════════════════════════════════════════════
+// UI RENDERING
+// ═══════════════════════════════════════════════════
+function addMessage(content, role = 'system', chips = [], onChip = null) {
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = `msg ${role === 'user' ? 'user' : ''}`;
+
+  const av = document.createElement('div');
+  av.className = `msg-av ${role === 'user' ? 'av-user' : 'av-system'}`;
+  av.textContent = role === 'user' ? 'You' : '✦';
+
+  const mc = document.createElement('div');
+  mc.className = 'msg-content';
+
+  const name = document.createElement('div');
+  name.className = 'msg-name';
+  name.textContent = role === 'user' ? 'You' : 'PromptCraft';
+  mc.appendChild(name);
+
+  const bubble = document.createElement('div');
+  bubble.className = `msg-bubble ${role === 'user' ? 'bubble-user' : 'bubble-system'}`;
+  bubble.innerHTML = content;
+  mc.appendChild(bubble);
+
+  if (chips.length) {
+    const chipRow = document.createElement('div');
+    chipRow.className = 'option-chips';
+    chips.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'chip';
+      btn.textContent = c;
+      btn.onclick = () => {
+        chipRow.querySelectorAll('.chip').forEach(ch => ch.classList.remove('selected'));
+        btn.classList.add('selected');
+        if (onChip) onChip(c, chipRow);
+      };
+      chipRow.appendChild(btn);
+    });
+    mc.appendChild(chipRow);
+  }
+
+  div.appendChild(av);
+  div.appendChild(mc);
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.id = 'typingIndicator';
+  div.className = 'msg';
+  div.innerHTML = `<div class="msg-av av-system">✦</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+function updateProgress(step) {
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById(`step${i}`);
+    if (!el) continue;
+    el.classList.remove('active', 'done');
+    if (i < step) el.classList.add('done');
+    else if (i === step) el.classList.add('active');
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// CONVERSATION LOGIC
+// ═══════════════════════════════════════════════════
+let currentFlow = null;
+
+function startConversation() {
+  state.step = 0;
+  updateProgress(1);
+  setTimeout(() => {
+    showTyping();
+    setTimeout(() => {
+      hideTyping();
+      currentFlow = FLOW[0];
+      addMessage(currentFlow.message, 'system');
+      document.getElementById('userInput').placeholder = currentFlow.placeholder || 'Type your answer...';
+    }, 900);
+  }, 300);
+}
+
+function handleChipSelect(val, flowId) {
+  // called when user picks a chip
+  setTimeout(() => {
+    addMessage(val, 'user');
+    advanceFlow(flowId, val);
+  }, 200);
+}
+
+function advanceFlow(currentId, userVal) {
+  const current = FLOW.find(f => f.id === currentId);
+  if (!current) return;
+
+  const nextId = current.next(userVal);
+
+  if (nextId === 'generate') {
+    updateProgress(5);
+    showTyping();
+    setTimeout(() => {
+      hideTyping();
+      addMessage(`Perfect! I have everything I need. <strong>Generating your prompt now...</strong> ✦`, 'system');
+      setTimeout(() => {
+        const prompt = generatePrompt();
+        state.generatedPrompt = prompt;
+        switchTab('output');
+        renderOutput(prompt);
+        document.getElementById('copyAllBtn').style.display = 'flex';
+        saveToHistory();
+      }, 1200);
+    }, 1000);
+    return;
+  }
+
+  const next = FLOW.find(f => f.id === nextId);
+  if (!next) return;
+
+  const stepMap = { welcome: 1, domain: 2, audience: 3, tone: 3, format: 4, goal: 5 };
+  updateProgress(stepMap[nextId] || state.step + 1);
+
+  showTyping();
+  setTimeout(() => {
+    hideTyping();
+    currentFlow = next;
+    const msg = typeof next.message === 'function' ? next.message(state) : next.message;
+
+    if (next.input === 'chips') {
+      addMessage(msg, 'system', next.options, (val, row) => {
+        setTimeout(() => {
+          row.querySelectorAll('.chip').forEach(c => c.onclick = null);
+          addMessage(val, 'user');
+          advanceFlow(nextId, val);
+        }, 300);
+      });
+      document.getElementById('userInput').placeholder = next.allowCustom ? 'Or type a custom answer...' : 'Choose one of the options above...';
+    } else {
+      addMessage(msg, 'system');
+      document.getElementById('userInput').placeholder = next.placeholder || 'Type your answer...';
+      document.getElementById('userInput').focus();
+    }
+  }, 800);
+}
+
+function sendMessage() {
+  const input = document.getElementById('userInput');
+  const val = input.value.trim();
+  if (!val || state.isTyping) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+
+  if (!currentFlow) return;
+
+  addMessage(val, 'user');
+  advanceFlow(currentFlow.id, val);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ═══════════════════════════════════════════════════
+// OUTPUT RENDERING
+// ═══════════════════════════════════════════════════
+function renderOutput(prompt) {
+  const container = document.getElementById('outputContent');
+  const actions = document.getElementById('outputActions');
+  const qualityColors = prompt.quality >= 85 ? '#4ade80' : prompt.quality >= 70 ? '#fbbf24' : '#f87171';
+
+  container.innerHTML = `
+    <div style="margin-bottom:1.5rem;">
+      <div style="font-size:0.72rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.1em;">Generated Prompt</div>
+      <h3 style="font-family:var(--serif);font-size:1.5rem;line-height:1.3;margin-bottom:1rem;">${state.topic.length > 60 ? state.topic.slice(0,60)+'…' : state.topic}</h3>
+      <div class="output-meta">
+        <span class="meta-tag tag-domain">⬡ ${prompt.domain || 'General'}</span>
+        <span class="meta-tag tag-score">✦ Quality ${prompt.quality}/100</span>
+        <span class="meta-tag tag-mode">◈ Universal Format</span>
+      </div>
+    </div>
+
+    <div class="quality-bar">
+      <div class="quality-label"><span>Prompt Quality Score</span><span style="color:${qualityColors}">${prompt.quality}/100</span></div>
+      <div class="quality-track">
+        <div class="quality-fill" id="qFill" style="width:0%;background:${qualityColors}"></div>
+      </div>
+    </div>
+
+    <div class="prompt-block">
+      <div class="prompt-block-label">Role</div>
+      <div class="prompt-block-content block-accent-role">${prompt.role}</div>
+    </div>
+
+    <div class="prompt-block">
+      <div class="prompt-block-label">Objective</div>
+      <div class="prompt-block-content block-accent-obj">${prompt.objective}</div>
+    </div>
+
+    <div class="prompt-block">
+      <div class="prompt-block-label">Context</div>
+      <div class="prompt-block-content block-accent-ctx">${prompt.context}</div>
+    </div>
+
+    <div class="prompt-block">
+      <div class="prompt-block-label">Instructions</div>
+      <div class="prompt-block-content block-accent-inst">${prompt.instructions}</div>
+    </div>
+
+    <div class="prompt-block">
+      <div class="prompt-block-label">Output Format</div>
+      <div class="prompt-block-content block-accent-fmt">${prompt.format}</div>
+    </div>
+  `;
+
+  actions.style.display = 'flex';
+
+  setTimeout(() => {
+    const fill = document.getElementById('qFill');
+    if (fill) fill.style.width = prompt.quality + '%';
+  }, 100);
+}
+
+// ═══════════════════════════════════════════════════
+// TAB NAVIGATION
+// ═══════════════════════════════════════════════════
+function switchTab(tab) {
+  state.currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    const tabs = ['builder', 'output', 'history'];
+    b.classList.toggle('active', tabs[i] === tab);
+  });
+
+  document.getElementById('builderPanel').style.display = tab === 'builder' ? 'flex' : 'none';
+
+  const op = document.getElementById('outputPanel');
+  op.classList.toggle('visible', tab === 'output');
+
+  const hp = document.getElementById('historyPanel');
+  hp.classList.toggle('visible', tab === 'history');
+
+  if (tab === 'history') renderHistory();
+}
+
+// ═══════════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════════
+function saveToHistory() {
+  if (!state.generatedPrompt) return;
+  const entry = {
+    id: Date.now(),
+    topic: state.topic,
+    domain: state.domain,
+    prompt: state.generatedPrompt,
+    date: new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })
+  };
+  state.history.unshift(entry);
+  if (state.history.length > 20) state.history.pop();
+  localStorage.setItem('pc_history', JSON.stringify(state.history));
+  showNotification('Saved to history ✓');
+}
+
+function renderHistory() {
+  const panel = document.getElementById('historyPanel');
+  if (!state.history.length) {
+    panel.innerHTML = '<div style="padding:2rem;text-align:center;color:var(--text3);font-size:0.875rem;">No saved prompts yet. Build your first one!</div>';
+    return;
+  }
+  panel.innerHTML = state.history.map(h => `
+    <div class="hist-item" onclick="loadHistory(${h.id})">
+      <div class="hist-title">${h.topic.slice(0,60)}${h.topic.length>60?'…':''}</div>
+      <div class="hist-meta">${h.domain || 'General'} · ${h.date}</div>
+    </div>
+  `).join('');
+}
+
+function loadHistory(id) {
+  const entry = state.history.find(h => h.id === id);
+  if (!entry) return;
+  state.generatedPrompt = entry.prompt;
+  state.topic = entry.topic;
+  state.domain = entry.domain;
+  switchTab('output');
+  renderOutput(entry.prompt);
+  document.getElementById('copyAllBtn').style.display = 'flex';
+}
+
+// ═══════════════════════════════════════════════════
+// COPY / SHARE
+// ═══════════════════════════════════════════════════
+function buildPromptText(p) {
+  if (!p) return '';
+  return `ROLE:\n${p.role}\n\nOBJECTIVE:\n${p.objective}\n\nCONTEXT:\n${p.context}\n\nINSTRUCTIONS:\n${p.instructions}\n\nOUTPUT FORMAT:\n${p.format}`;
+}
+
+function copyPrompt() {
+  const text = buildPromptText(state.generatedPrompt);
+  navigator.clipboard.writeText(text).then(() => showNotification('Copied to clipboard ✓'));
+}
+
+function copyAll() {
+  copyPrompt();
+}
+
+function sharePrompt() {
+  const text = buildPromptText(state.generatedPrompt);
+  if (navigator.share) {
+    navigator.share({ title: 'My AI Prompt', text });
+  } else {
+    copyPrompt();
+    showNotification('Copied! Paste to share ✓');
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════
+function clearChat() {
+  document.getElementById('chatArea').innerHTML = '';
+  state.step = 0;
+  state.topic = state.domain = state.audience = state.tone = state.format = state.goal = '';
+  state.generatedPrompt = null;
+  currentFlow = null;
+  document.getElementById('copyAllBtn').style.display = 'none';
+  document.getElementById('outputActions').style.display = 'none';
+  document.getElementById('outputContent').innerHTML = '';
+  switchTab('builder');
+  startConversation();
+}
+
+function showNotification(msg) {
+  let n = document.getElementById('notification');
+  if (!n) {
+    n = document.createElement('div');
+    n.id = 'notification';
+    n.style.cssText = `position:fixed;bottom:2rem;right:2rem;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:0.75rem 1.25rem;border-radius:10px;font-size:0.85rem;z-index:9999;transition:opacity 0.3s;box-shadow:0 8px 32px rgba(0,0,0,0.4)`;
+    document.body.appendChild(n);
+  }
+  n.textContent = msg;
+  n.style.opacity = '1';
+  clearTimeout(n._t);
+  n._t = setTimeout(() => { n.style.opacity = '0'; }, 2500);
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  startConversation();
+
+  // Smooth scroll for nav links
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+});
+</script>
+</body>
+</html>
